@@ -38,6 +38,8 @@
 *' (e.g. due to cropland expansion into forests).
 *' In case of abandoned agricultural land (increase of other natural land),
 *' natural succession, represented by age-class growth, results in increasing carbon stocks.
+*' Secondary forest adds the density gain of unthinned stands and the recovery after logging and subtracts the
+*' carbon lost by selective logging.
 
  q35_carbon_primforest(j2,ag_pools,stockType) ..
     vm_carbon_stock(j2,"primforest",ag_pools,stockType) =e=
@@ -45,7 +47,10 @@
 
  q35_carbon_secdforest(j2,ag_pools,stockType) ..
     vm_carbon_stock(j2,"secdforest",ag_pools,stockType) =e=
-      m_carbon_stock_ac(v35_secdforest,pm_carbon_density_secdforest_ac,"ac","ac_sub");
+      m_carbon_stock_ac(v35_secdforest,p35_carbon_density_secdforest,"ac","ac_sub")
+    + sum(ac_sub, (v35_secdforest(j2,ac_sub) - v35_thin_secdforest(j2,ac_sub)) * sum(ct, p35_carbon_accum(ct,j2,ac_sub,ag_pools)))
+    + sum(ac_sub$(sum(ct, p35_dens_rec(ct,j2,ac_sub)) > 0), v35_secdforest(j2,ac_sub) * sum(ct, p35_carbon_rec(ct,j2,ac_sub,ag_pools)))
+    - sum(ac_sub$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0), v35_log_secdforest(j2,ac_sub) * sum(ct, p35_log_closs(ct,j2,ac_sub,ag_pools)));
 
  q35_carbon_other(j2,ag_pools,stockType) ..
     vm_carbon_stock(j2,"other",ag_pools,stockType) =e=
@@ -130,7 +135,8 @@
 *' To mimic the difficulties in accessing primary forest, per-hectare harvesting
 *' costs for primary forest are higher than for secondary forest. Harvesting costs
 *' are paid everytime natural vegetation is harvested. The "real" harvested area
-*' are received from the timber module [73_timber].
+*' are received from the timber module [73_timber]. Selectively logged area pays the secondary-forest cost in
+*' proportion to the felled share of the stem.
 
 
 q35_cost_hvarea(i2)..
@@ -139,23 +145,78 @@ q35_cost_hvarea(i2)..
                    sum((ct,cell(i2,j2),ac_sub), v35_hvarea_secdforest(j2,ac_sub)) * s35_timber_harvest_cost_secdforest
                  + sum((ct,cell(i2,j2),othertype35,ac_sub), v35_hvarea_other(j2,othertype35,ac_sub)) * s35_timber_harvest_cost_other
                  + sum((ct,cell(i2,j2)), v35_hvarea_primforest(j2)) * s35_timber_harvest_cost_primforest
+                 + sum((ct,cell(i2,j2),ac_sub)$(p35_log_vol(ct,j2,ac_sub) > 0), v35_log_secdforest(j2,ac_sub) * p35_log_stem(ct,j2,ac_sub) / p35_gs_secdforest(ct,j2,ac_sub)) * s35_timber_harvest_cost_secdforest
                     ;
 
 ** Secondary forest
 *' Woody biomass production from secondary forests is calculated by multiplying the
 *' area under production with corresponding growing stock of secondary forests, divided by the timestep length.
+*' Stocks are stem volume over bark; removals (`vm_prod_natveg`) are under bark and net of felling losses (`pm_removal_factor`).
 
 q35_prod_secdforest(j2)..
-               sum(kforestry, vm_prod_natveg(j2,"secdforest",kforestry))
+               sum(kforestry, vm_prod_natveg(j2,"secdforest",kforestry) / sum(cell(i2,j2), pm_removal_factor(i2,kforestry)))
                =e=
-               sum(ac_sub, v35_hvarea_secdforest(j2,ac_sub) * sum(ct,im_growing_stock(ct,j2,ac_sub,"secdforest"))) / m_timestep_length_forestry;
+               sum(ac_sub, v35_hvarea_secdforest(j2,ac_sub) * sum(ct,p35_gs_secdforest(ct,j2,ac_sub))) / m_timestep_length_forestry
+             + v35_prod_thin_secdforest(j2)
+             + sum(ac_sub$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0), v35_log_secdforest(j2,ac_sub) * sum(ct, p35_log_stem(ct,j2,ac_sub))) / m_timestep_length_forestry;
+
+*' Thinning: the managed share of the standing secondary forest (module 52) can be thinned each year from the minimum
+*' thinning age on; the yield per hectare (module 14) is the thinning share of the age-class increment. Thinned stands
+*' stay in their age class. Thinning wood pays the production cost of module 73, not the per-hectare clear-cut cost.
+
+q35_thin_secdforest(j2,ac_sub)$(sum(ct, im_thin_yield_secdforest(ct,j2,ac_sub)) > 0)..
+               v35_thin_secdforest(j2,ac_sub)
+             + v35_log_secdforest(j2,ac_sub)$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0) * s35_log_cycle / m_timestep_length_forestry
+               =l=
+               pm_managed_shr(j2) * v35_secdforest(j2,ac_sub);
+
+*' Selective logging (tropical share, `f35_logging`): a logged hectare occupies the managed share of the tropical part of its
+*' age class for the cutting cycle (a rate cap, not a rest guarantee); with thinning it shares the managed share of the class.
+
+q35_log_managed(j2,ac_sub)$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0)..
+               v35_log_secdforest(j2,ac_sub) * s35_log_cycle / m_timestep_length_forestry
+               =l=
+               pm_managed_shr(j2) * p35_trop_shr(j2) * v35_secdforest(j2,ac_sub);
+
+*' The tropical share of a cell's industrial roundwood from natural forest comes from selective logging (a cell's harvest is
+*' attributed to its tropical and non-tropical parts in proportion to their shares).
+
+q35_log_wood(j2)$(sum((ct,ac_sub), p35_log_vol(ct,j2,ac_sub)) > 0)..
+               p35_trop_shr(j2) * (vm_prod_natveg(j2,"secdforest","wood") + vm_prod_natveg(j2,"primforest","wood")) / sum(cell(i2,j2), pm_removal_factor(i2,"wood"))
+               =l=
+               sum(ac_sub$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0), v35_log_secdforest(j2,ac_sub) * sum(ct, p35_log_stem(ct,j2,ac_sub))) / m_timestep_length_forestry;
+
+*' Thinning wood: thinned area times the thinning yield of the age class.
+
+q35_prod_thin_secdforest(j2)..
+               v35_prod_thin_secdforest(j2)
+               =e=
+               sum(ac_sub, v35_thin_secdforest(j2,ac_sub) * sum(ct, p35_thin_yield_secdforest(ct,j2,ac_sub)));
+
+*' Sawlog-grade wood for the floor of module 73: clear-cut wood times the age-dependent sawlog fraction of module 52,
+*' primary forest at the mature fraction, thinning wood at its fixed share; other land yields no sawlogs. Sawlog-grade wood
+*' cannot exceed the physical sawlog content of the harvest nor the part of it sold as industrial roundwood.
+
+q35_prod_sawlog(j2)..
+               vm_prod_sawlog_natveg(j2)
+               =l=
+               sum(cell(i2,j2), pm_removal_factor(i2,"wood")) * (
+               sum(ac_sub, v35_hvarea_secdforest(j2,ac_sub) * sum(ct,p35_gs_secdforest(ct,j2,ac_sub)) * pm_sawlog_frac(j2,ac_sub)) / m_timestep_length_forestry
+             + v35_hvarea_primforest(j2) * sum(ct, im_growing_stock(ct,j2,"acx","primforest")) * pm_sawlog_frac(j2,"acx") / m_timestep_length_forestry
+             + v35_prod_thin_secdforest(j2) * pm_sawlog_frac_thin
+             + sum(ac_sub$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0), v35_log_secdforest(j2,ac_sub) * sum(ct, p35_log_stem(ct,j2,ac_sub))) / m_timestep_length_forestry);
+
+q35_sawlog_wood(j2)..
+               vm_prod_sawlog_natveg(j2)
+               =l=
+               vm_prod_natveg(j2,"secdforest","wood") + vm_prod_natveg(j2,"primforest","wood");
 
 ** Primary forest
 *' Woody biomass production from primary forests is calculated by multiplying the
 *' area under production with corresponding growing stock of primary forests, divided by the timestep length.
 
 q35_prod_primforest(j2)..
-              sum(kforestry, vm_prod_natveg(j2,"primforest",kforestry))
+              sum(kforestry, vm_prod_natveg(j2,"primforest",kforestry) / sum(cell(i2,j2), pm_removal_factor(i2,kforestry)))
               =e=
               v35_hvarea_primforest(j2) * sum(ct, im_growing_stock(ct,j2,"acx","primforest")) / m_timestep_length_forestry;
 
@@ -164,12 +225,26 @@ q35_prod_primforest(j2)..
 *' production with corresponding growing stock of other land, divided by the timestep length.
 
 q35_prod_other(j2)..
-              sum(kforestry, vm_prod_natveg(j2,"other",kforestry))
+              sum(kforestry, vm_prod_natveg(j2,"other",kforestry) / sum(cell(i2,j2), pm_removal_factor(i2,kforestry)))
                =e=
                (sum(ac_sub, v35_hvarea_other(j2,"othernat",ac_sub) * sum(ct, im_growing_stock(ct,j2,ac_sub,"other")))
               + sum(ac_sub, v35_hvarea_other(j2,"youngsecdf",ac_sub) * sum(ct, im_growing_stock(ct,j2,ac_sub,"secdforest"))))
               / m_timestep_length_forestry
                 ;
+
+*' Wood production from other land is limited to the sustained yield of the standing other land (presolve).
+
+q35_sustained_yield_other(j2)$(s35_hvarea = 2)..
+              sum(kforestry, vm_prod_natveg(j2,"other",kforestry) / sum(cell(i2,j2), pm_removal_factor(i2,kforestry)))
+              =l=
+              p35_sustained_yield_other(j2);
+
+*' Wood production from secondary forest is limited to the sustained yield of the standing secondary forest (presolve).
+
+q35_sustained_yield_secdforest(j2)$(s35_hvarea = 2)..
+              sum(kforestry, vm_prod_natveg(j2,"secdforest",kforestry) / sum(cell(i2,j2), pm_removal_factor(i2,kforestry)))
+              =l=
+              p35_sustained_yield_secdforest(j2);
 
 *' Following equations show the harvested area from natural vegetation i.e. primary
 *' forests, secondary forests and other land. Harvested area for production purposes
@@ -190,6 +265,20 @@ q35_hvarea_other(j2,othertype35,ac_sub)..
                 v35_hvarea_other(j2,othertype35,ac_sub)
                 =l=
                 v35_other_reduction(j2,othertype35,ac_sub);
+
+*' Land reduction beyond the harvested area is conversion to another land use. Conversion clears all age
+*' classes of a cell in proportion to their area, so that the carbon released per hectare is the pool average
+*' and not the lowest class. Harvest keeps its free age-class choice.
+
+q35_secdforest_conv(j2,ac_sub)..
+                v35_secdforest_reduction(j2,ac_sub) - v35_hvarea_secdforest(j2,ac_sub)
+                =e=
+                v35_secdforest_conv_shr(j2) * pc35_secdforest(j2,ac_sub);
+
+q35_other_conv(j2,othertype35,ac_sub)..
+                v35_other_reduction(j2,othertype35,ac_sub) - v35_hvarea_other(j2,othertype35,ac_sub)
+                =e=
+                v35_other_conv_shr(j2,othertype35) * pc35_land_other(j2,othertype35,ac_sub);
 
 
 *' The constraint for overall forest establishment, including forestry, is given
@@ -234,3 +323,13 @@ v35_secdforest(j2,ac_est) =e= sum(ac_est2, v35_secdforest(j2,ac_est2))/card(ac_e
 q35_other_est(j2,ac_est) ..
 vm_land_other(j2,"othernat",ac_est) =e= sum(ac_est2, vm_land_other(j2,"othernat",ac_est2))/card(ac_est2);
 
+*' Non-stem wood of the felled stands (wood fuel residue pool of module 73): felled stem times the non-stem share of module 14.
+
+q35_prod_branch(j2)..
+              vm_prod_branch_natveg(j2)
+              =e=
+              (sum(ac_sub, v35_hvarea_secdforest(j2,ac_sub) * sum(ct, p35_gs_secdforest(ct,j2,ac_sub))) / m_timestep_length_forestry + v35_prod_thin_secdforest(j2)
+              + sum(ac_sub$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0), v35_log_secdforest(j2,ac_sub) * sum(ct, p35_log_stem(ct,j2,ac_sub))) / m_timestep_length_forestry) * sum(ct, im_nonstem_frac(ct,j2,"secdforest"))
+            + v35_hvarea_primforest(j2) * sum(ct, im_growing_stock(ct,j2,"acx","primforest")) / m_timestep_length_forestry * sum(ct, im_nonstem_frac(ct,j2,"primforest"))
+            + sum(ac_sub, v35_hvarea_other(j2,"othernat",ac_sub) * sum(ct, im_growing_stock(ct,j2,ac_sub,"other"))) / m_timestep_length_forestry * sum(ct, im_nonstem_frac(ct,j2,"other"))
+            + sum(ac_sub, v35_hvarea_other(j2,"youngsecdf",ac_sub) * sum(ct, im_growing_stock(ct,j2,ac_sub,"secdforest"))) / m_timestep_length_forestry * sum(ct, im_nonstem_frac(ct,j2,"secdforest"));
