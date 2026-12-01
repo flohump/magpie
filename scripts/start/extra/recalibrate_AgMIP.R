@@ -6,7 +6,7 @@
 # |  Contact: magpie@pik-potsdam.de
 
 # --------------------------------------------------------
-# description: land conversion cost calibration for AgMIP regions (BTC2 run 3 inputs, IPSL-CM6A-LR ssp245)
+# description: land conversion cost calibration for AgMIP regions (BTC2 round 3 inputs, IPSL-CM6A-LR ssp245)
 # --------------------------------------------------------
 
 source("scripts/start_functions.R")

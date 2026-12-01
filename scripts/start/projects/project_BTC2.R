@@ -6,7 +6,7 @@
 # |  Contact: magpie@pik-potsdam.de
 
 # ----------------------------------------------------------
-# description: Bending the Curve 2.0, run 3 (7 core scenarios)
+# description: Bending the Curve 2.0, round 3 (7 core scenarios)
 # position: 5
 # ----------------------------------------------------------
 
