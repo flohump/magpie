@@ -42,6 +42,7 @@ parameters
  p22_reconv_add(j,reconv_pool22)                    Reconversion target moved from other clusters of the region (mio. ha)
  p22_reconv_moved(j,reconv_pool22)                  Reconversion target moved to other clusters of the region (mio. ha)
  p22_reconv_forest(t,j)                             Secondary forest protected as reconverted managed forest incl. conservation layer (mio. ha)
+ p22_reconv_ag(t,j)                                 Agricultural land reconversion target incl. moved targets (mio. ha)
 ;
 
 equations

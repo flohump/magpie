@@ -57,3 +57,4 @@ p22_mature_avl(j) = 0;
 p22_other_prev(j) = 0;
 p22_reconv_shortfall(t,i,reconv_pool22) = 0;
 p22_reconv_forest(t,j) = 0;
+p22_reconv_ag(t,j) = 0;
