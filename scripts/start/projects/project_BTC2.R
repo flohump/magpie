@@ -10,7 +10,7 @@
 # position: 5
 # ----------------------------------------------------------
 
-# Usage: Rscript scripts/start/projects/project_BTC2_run3.R [INT_19 REF ...] (default: all runs)
+# Usage: Rscript scripts/start/projects/project_BTC2.R [INT_19 REF ...] (default: all runs)
 
 library(gms)
 
