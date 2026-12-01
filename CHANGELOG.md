@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### added
 - **22_land_conservation** BTC2 conservation option from its own optional file (`consv_prio_btc2.cs3`) and optional reconversion targets for agricultural land and managed forest (`s22_reconversion`, `f22_reconv_target.cs3`); in **35_natveg**, reconverted land that matures to secondary forest stays protected
 
+### fixed
+- **13_tc** `p13_cropland_consv_shr` is set only from `s13_croparea_consv_start` on, so `c13_croparea_consv` no longer changes the historical period
+- **15_food** With `s15_exo_diet = 3`, empty EAT-Lancet food groups get their small amount only in time steps with an active fader, so the historical period no longer changes; the pulses target is guarded against division by zero
 
 ## [4.14.2] - 2026-11-03
 
