@@ -32,6 +32,7 @@ p22_conservation_area(t,j,land) = sum(cell(i,j),
       p22_wdpa_baseline(t,j,"%c22_base_protect%",land) * p22_country_weight(i)
       + p22_wdpa_baseline(t,j,"%c22_base_protect_noselect%",land) * (1-p22_country_weight(i))
       );
+p22_wdpa_secdforest(t,j) = p22_conservation_area(t,j,"secdforest");
 * future options for land conservation are added to the WDPA baseline
 p22_conservation_area(t,j,land_consv) =
     sum(cell(i,j),
@@ -115,6 +116,64 @@ else
 * set restoration to zero
 pm_land_conservation(t,j,land,"restore") = 0;
 
+);
+
+* -------------------
+* Reconversion
+* -------------------
+p22_reconv(t,j) = 0;
+if(s22_reconversion = 1 AND m_year(t) > sm_fix_SSP2,
+* Reconverted other land that matured to secondary forest is tracked as secondary forest, at most the
+* maturation measured in postsolve
+p22_other_prev(j) = pcm_land(j,"other");
+p22_reconv_mature(j) = min(p22_reconv_done(j,"other"), p22_mature_avl(j),
+        max(0, pm_land_conservation(t,j,"other","protect") + p22_reconv_done(j,"other") - pcm_land(j,"other")));
+p22_mature_avl(j) = p22_mature_avl(j) - p22_reconv_mature(j);
+p22_reconv_done(j,"other") = p22_reconv_done(j,"other") - p22_reconv_mature(j);
+p22_reconv_done(j,"secdforest") = p22_reconv_done(j,"secdforest") + p22_reconv_mature(j);
+* Reconverted land stays natural
+pm_land_conservation(t,j,land_reconv22,"protect") =
+        min(pcm_land(j,land_reconv22), pm_land_conservation(t,j,land_reconv22,"protect") + p22_reconv_done(j,land_reconv22));
+* Land available per pool: agricultural land, unprotected secondary forest, and secondary forest
+* protected only by the conservation layer
+p22_reconv_cap(j,"ag") = max(0, pcm_land(j,"crop") - vm_land.lo(j,"crop") - vm_treecover.l(j)
+        + pcm_land(j,"past") - pm_land_conservation(t,j,"past","protect"));
+p22_reconv_cap(j,"forest") = max(0, pcm_land(j,"secdforest") - pm_land_conservation(t,j,"secdforest","protect"));
+p22_reconv_cap(j,"forest_consv") = max(0, pm_land_conservation(t,j,"secdforest","protect")
+        - min(pcm_land(j,"secdforest"), p22_wdpa_secdforest(t,j) + p22_reconv_done(j,"secdforest")));
+* Target still due incl. moved targets; for agricultural land, land already reconverted counts
+p22_reconv_due(j,reconv_pool22) = i22_reconv_target(t,j,reconv_pool22) - p22_reconv_moved(j,reconv_pool22)
+        + p22_reconv_add(j,reconv_pool22);
+p22_reconv_due(j,"ag") = p22_reconv_due(j,"ag") - sum(land_reconv22, p22_reconv_done(j,land_reconv22));
+p22_reconv_gap(i,reconv_pool22) = sum(cell(i,j), max(0, p22_reconv_due(j,reconv_pool22) - p22_reconv_cap(j,reconv_pool22)));
+p22_reconv_spare(j,reconv_pool22) = max(0, p22_reconv_cap(j,reconv_pool22) - p22_reconv_due(j,reconv_pool22));
+p22_reconv_spare_reg(i,reconv_pool22) = sum(cell(i,j), p22_reconv_spare(j,reconv_pool22));
+* Targets above the available land of a cluster move to clusters of the same region and no longer count
+* for the cluster they came from; conservation-layer targets add no protection and do not move
+p22_reconv_add(j,reconv_move22) = p22_reconv_add(j,reconv_move22) + p22_reconv_spare(j,reconv_move22)
+        * sum(cell(i,j)$(p22_reconv_spare_reg(i,reconv_move22) > 0),
+          min(1, p22_reconv_gap(i,reconv_move22) / p22_reconv_spare_reg(i,reconv_move22)));
+p22_reconv_moved(j,reconv_move22) = p22_reconv_moved(j,reconv_move22)
+        + max(0, p22_reconv_due(j,reconv_move22) - p22_reconv_cap(j,reconv_move22))
+        * sum(cell(i,j)$(p22_reconv_gap(i,reconv_move22) > 0),
+          min(1, p22_reconv_spare_reg(i,reconv_move22) / p22_reconv_gap(i,reconv_move22)));
+p22_reconv_ag(t,j) = i22_reconv_target(t,j,"ag") - p22_reconv_moved(j,"ag") + p22_reconv_add(j,"ag");
+p22_reconv(t,j) = min(p22_reconv_cap(j,"ag"), p22_reconv_ag(t,j) - sum(land_reconv22, p22_reconv_done(j,land_reconv22)));
+p22_reconv(t,j)$(p22_reconv(t,j) < 1e-6) = 0;
+* Regional forest targets not met; the pool D remainder counts against conservation-layer forest left in the region
+p22_reconv_shortfall(t,i,"forest") = max(0, p22_reconv_gap(i,"forest") - p22_reconv_spare_reg(i,"forest")
+        - max(0, p22_reconv_spare_reg(i,"forest_consv") - p22_reconv_gap(i,"forest_consv")));
+p22_reconv_shortfall(t,i,"forest_consv") = max(0, p22_reconv_gap(i,"forest_consv") - p22_reconv_spare_reg(i,"forest_consv"));
+* Managed forest is reconverted by protecting secondary forest, which excludes it from harvest
+p22_reconv_forest(t,j) = - pm_land_conservation(t,j,"secdforest","protect");
+pm_land_conservation(t,j,"secdforest","protect") = min(pcm_land(j,"secdforest"),
+        pm_land_conservation(t,j,"secdforest","protect") + i22_reconv_target(t,j,"forest") - p22_reconv_moved(j,"forest")
+        + p22_reconv_add(j,"forest"));
+p22_reconv_forest(t,j) = p22_reconv_forest(t,j) + pm_land_conservation(t,j,"secdforest","protect")
+        + min(p22_reconv_cap(j,"forest_consv"), i22_reconv_target(t,j,"forest_consv"))
+        + p22_reconv_spare(j,"forest_consv") * sum(cell(i,j)$(p22_reconv_spare_reg(i,"forest_consv") > 0), min(1,
+          (p22_reconv_gap(i,"forest_consv") + max(0, p22_reconv_gap(i,"forest") - p22_reconv_spare_reg(i,"forest")))
+          / p22_reconv_spare_reg(i,"forest_consv")));
 );
 
 if (m_year(t) >= s22_base_protect_reversal,
