@@ -5,8 +5,11 @@
 *** |  MAgPIE License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: magpie@pik-potsdam.de
 
-
-
+* Pasture management incl. spillover of the current tau, kept for protected pasture from s14_past_consv_start
+if(m_year(t) < s14_past_consv_start,
+  p14_past_mngmnt_consv(j) = sum(cell(i,j), pm_past_mngmnt_factor(t,i))
+        * (1 + s14_yld_past_switch * (sum((cell(i,j), supreg(h,i)), pcm_tau(j,"crop") / fm_tau1995(h)) - 1));
+);
 
 *#################### R SECTION START (OUTPUT DEFINITIONS) #####################
  ov_yld(t,j,kve,w,"marginal")          = vm_yld.m(j,kve,w);

@@ -17,7 +17,7 @@ library(gms)
 source("scripts/start_functions.R")
 source("config/default.cfg")
 
-cfg$info$flag <- "BTC2v15"
+cfg$info$flag <- "BTC2v16"
 cfg$results_folder <- "output/:title:"
 cfg$force_replace <- TRUE
 cfg$gms$c_timesteps <- "5year"
@@ -63,7 +63,7 @@ for (s in runs) {
   cfg$gms$c56_mute_ghgprices_until <- mute[[x$smip]]
 
   if (!is.null(x$consv)) {
-    # Protocol layer 4 on top of WDPA by 2030; crop and pasture keep their use, cropland tau frozen from 2030
+    # Protocol layer 4 on top of WDPA by 2030; crop and pasture keep their use and, from 2030, their intensity
     cfg$gms$c22_protect_scenario <- cfg$gms$c22_protect_scenario_noselect <- "BTC2"
     cfg$gms$land_consv <- "crop, past, primforest, secdforest, other"
     cfg$gms$s22_restore_land <- 0
@@ -72,6 +72,7 @@ for (s in runs) {
     cfg$gms$c13_croparea_consv_tau_increase <- 0
     cfg$gms$s13_croparea_consv_tau_factor <- cfg$gms$s13_croparea_consv_tau_factor_noselect <- 1
     cfg$gms$s13_croparea_consv_start <- 2030
+    cfg$gms$s14_past_consv_start <- 2030
     cfg$gms$s13_croparea_consv_target <- 2050
     # Reconversion of pools C and D: 2030 targets by consv[1], cumulative 2050 targets by consv[2]
     cfg$gms$s22_reconversion <- 1
