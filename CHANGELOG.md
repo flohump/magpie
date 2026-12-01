@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### changed
 - **58_peatland** Koeppen classes Dfb, Dsb and Dwb map to the temperate and Csc to the boreal peatland emission factors, following the IPCC climate domains.
+- **58_peatland** Peatland emission factors are IPCC Tier 1 in all climate zones (new input `f58_ipcc_wetland_ef3.cs3`, IPCC default nutrient status, CH4 incl. drainage ditches); temperate factors of Tiemeyer et al. 2020 remain available via `s58_ef_tiemeyer` and `ef_countries58`.
+- **config** additional data updated to `additional_data_rev4.82.tgz` (peatland emission factors `f58_ipcc_wetland_ef3.cs3`)
 
 ### added
 - **22_land_conservation** BTC2 conservation option from its own optional file (`consv_prio_btc2.cs3`) and optional reconversion targets for agricultural land and managed forest (`s22_reconversion`, `f22_reconv_target.cs3`); in **35_natveg**, reconverted land that matures to secondary forest stays protected
@@ -17,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### fixed
 - **13_tc** `p13_cropland_consv_shr` is set only from `s13_croparea_consv_start` on, so `c13_croparea_consv` no longer changes the historical period
 - **15_food** With `s15_exo_diet = 3`, empty EAT-Lancet food groups get their small amount only in time steps with an active fader, so the historical period no longer changes; the pulses target is guarded against division by zero
+- **58_peatland** CH4 factors of rewetted (and thereby intact) peatland in boreal and tropical zones were used in kg CH4-C instead of kg CH4 (25 % too low).
 
 ## [4.14.2] - 2026-11-03
 
