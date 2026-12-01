@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### changed
+- **58_peatland** Koeppen classes Dfb, Dsb and Dwb map to the temperate and Csc to the boreal peatland emission factors, following the IPCC climate domains.
+
 ### added
 - **22_land_conservation** BTC2 conservation option from its own optional file (`consv_prio_btc2.cs3`) and optional reconversion targets for agricultural land and managed forest (`s22_reconversion`, `f22_reconv_target.cs3`); in **35_natveg**, reconverted land that matures to secondary forest stays protected
 - **14_yields** switch `s14_past_consv_start` (default off): from this year on, protected pasture management and tau spillover are capped at the time step before
