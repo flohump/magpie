@@ -48,7 +48,8 @@
  q35_carbon_secdforest(j2,ag_pools,stockType) ..
     vm_carbon_stock(j2,"secdforest",ag_pools,stockType) =e=
       m_carbon_stock_ac(v35_secdforest,p35_carbon_density_secdforest,"ac","ac_sub")
-    + sum(ac_sub, (v35_secdforest(j2,ac_sub) - v35_thin_secdforest(j2,ac_sub)) * sum(ct, p35_carbon_accum(ct,j2,ac_sub,ag_pools)))
+    + sum(ac_sub, v35_secdforest(j2,ac_sub) * sum(ct, p35_carbon_accum(ct,j2,ac_sub,ag_pools)))
+    - v35_prod_thin_secdforest(j2) * sum(ct, p35_thin_closs(ct,j2,ag_pools))
     + sum(ac_sub$(sum(ct, p35_dens_rec(ct,j2,ac_sub)) > 0), v35_secdforest(j2,ac_sub) * sum(ct, p35_carbon_rec(ct,j2,ac_sub,ag_pools)))
     - sum(ac_sub$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0), v35_log_secdforest(j2,ac_sub) * sum(ct, p35_log_closs(ct,j2,ac_sub,ag_pools)));
 
@@ -163,12 +164,16 @@ q35_prod_secdforest(j2)..
 *' Thinning: the managed share of the standing secondary forest (module 52) can be thinned each year from the minimum
 *' thinning age on; the yield per hectare (module 14) is the thinning share of the age-class increment. Thinned stands
 *' stay in their age class. Thinning wood pays the production cost of module 73, not the per-hectare clear-cut cost.
+*' The cell's thinning wood is bounded by the managed area not taken by selective logging; postsolve spreads the thinned
+*' area over the age classes in proportion to that area.
 
-q35_thin_secdforest(j2,ac_sub)$(sum(ct, im_thin_yield_secdforest(ct,j2,ac_sub)) > 0)..
-               v35_thin_secdforest(j2,ac_sub)
-             + v35_log_secdforest(j2,ac_sub)$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0) * s35_log_cycle / m_timestep_length_forestry
+q35_thin_secdforest(j2)..
+               v35_prod_thin_secdforest(j2)
+             + sum(ac_sub$(sum(ct, im_thin_yield_secdforest(ct,j2,ac_sub)) > 0 AND sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0),
+                 sum(ct, p35_thin_yield_secdforest(ct,j2,ac_sub)) * v35_log_secdforest(j2,ac_sub) * s35_log_cycle / m_timestep_length_forestry)
                =l=
-               pm_managed_shr(j2) * v35_secdforest(j2,ac_sub);
+               pm_managed_shr(j2) * sum(ac_sub$(sum(ct, im_thin_yield_secdforest(ct,j2,ac_sub)) > 0),
+                 sum(ct, p35_thin_yield_secdforest(ct,j2,ac_sub)) * v35_secdforest(j2,ac_sub));
 
 *' Selective logging (tropical share, `f35_logging`): a logged hectare occupies the managed share of the tropical part of its
 *' age class for the cutting cycle (a rate cap, not a rest guarantee); with thinning it shares the managed share of the class.
@@ -185,13 +190,6 @@ q35_log_wood(j2)$(sum((ct,ac_sub), p35_log_vol(ct,j2,ac_sub)) > 0)..
                p35_trop_shr(j2) * (vm_prod_natveg(j2,"secdforest","wood") + vm_prod_natveg(j2,"primforest","wood")) / sum(cell(i2,j2), pm_removal_factor(i2,"wood"))
                =l=
                sum(ac_sub$(sum(ct, p35_log_vol(ct,j2,ac_sub)) > 0), v35_log_secdforest(j2,ac_sub) * sum(ct, p35_log_stem(ct,j2,ac_sub))) / m_timestep_length_forestry;
-
-*' Thinning wood: thinned area times the thinning yield of the age class.
-
-q35_prod_thin_secdforest(j2)..
-               v35_prod_thin_secdforest(j2)
-               =e=
-               sum(ac_sub, v35_thin_secdforest(j2,ac_sub) * sum(ct, p35_thin_yield_secdforest(ct,j2,ac_sub)));
 
 *' Sawlog-grade wood for the floor of module 73: clear-cut wood times the age-dependent sawlog fraction of module 52,
 *' primary forest at the mature fraction, thinning wood at its fixed share; other land yields no sawlogs. Sawlog-grade wood

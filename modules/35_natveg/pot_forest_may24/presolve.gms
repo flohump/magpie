@@ -131,6 +131,11 @@ p35_carbon_density_secdforest(t,j,ac,ag_pools) = pm_carbon_density_secdforest_ef
 p35_carbon_density_secdforest(t,j,ac,"vegc") = pm_carbon_density_secdforest_eff(t,j,ac,"vegc") * p35_dens(t,j,ac);
 p35_carbon_accum(t,j,ac,ag_pools) = 0;
 p35_carbon_accum(t,j,ac,"vegc") = p35_carbon_density_secdforest(t,j,ac,"vegc") * m_timestep_length_forestry * p35_dens_rate(t,j,ac);
+* forgone gain per unit of thinning wood, weighted with the start-of-step area of the thinnable classes
+p35_thin_closs(t,j,ag_pools) = 0;
+p35_thin_closs(t,j,ag_pools)$(sum(ac_sub$(im_thin_yield_secdforest(t,j,ac_sub) > 0), p35_secdforest(t,j,ac_sub) * p35_thin_yield_secdforest(t,j,ac_sub)) > 0) =
+  sum(ac_sub$(im_thin_yield_secdforest(t,j,ac_sub) > 0), p35_secdforest(t,j,ac_sub) * p35_carbon_accum(t,j,ac_sub,ag_pools))
+  / sum(ac_sub$(im_thin_yield_secdforest(t,j,ac_sub) > 0), p35_secdforest(t,j,ac_sub) * p35_thin_yield_secdforest(t,j,ac_sub));
 *' Selective logging in the tropical share (`f35_logging`), from the minimum thinning age on: log volume per logged ha at most
 *' the stand's stem; the stand loses the logging carbon per m3 (Pearson et al. 2017) and at least its felled stem.
 p35_trop_shr(j) = 0;
@@ -295,9 +300,6 @@ if (m_year(t) >= s35_npi_ndc_reversal,
 
 ** Youngest age classes are not allowed to be harvested
 v35_hvarea_secdforest.fx(j,ac_est) = 0;
-v35_thin_secdforest.lo(j,ac) = 0;
-v35_thin_secdforest.up(j,ac) = Inf;
-v35_thin_secdforest.fx(j,ac)$(sum(ct, im_thin_yield_secdforest(ct,j,ac)) <= 0) = 0;
 v35_hvarea_other.fx(j,othertype35,ac_est) = 0;
 v35_secdforest_reduction.fx(j,ac_est) = 0;
 v35_other_reduction.fx(j,othertype35,ac_est) = 0;

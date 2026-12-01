@@ -305,17 +305,13 @@ q32_prod_forestry(j2)..
                        + v32_prod_thin_forestry(j2);
 
 *' Thinning of other planted forest (as in module 35 for secondary forest): standing stands from the minimum thinning
-*' age on yield the thinning share of their increment (module 14) and stay in their age class.
+*' age on yield the thinning share of their increment (module 14) and stay in their age class. The cell's thinning wood
+*' is bounded by its standing other planted forest; postsolve spreads the thinned area over the age classes by area.
 
-q32_thin_forestry(j2,ac_sub)$(sum(ct, im_thin_yield_oplant(ct,j2,ac_sub)) > 0)..
-                         v32_thin_forestry(j2,ac_sub)
-                         =l=
-                         v32_land(j2,"other_planted",ac_sub);
-
-q32_prod_thin_forestry(j2)..
+q32_thin_forestry(j2)..
                          v32_prod_thin_forestry(j2)
-                         =e=
-                         sum(ac_sub, v32_thin_forestry(j2,ac_sub) * sum(ct, im_thin_yield_oplant(ct,j2,ac_sub)));
+                         =l=
+                         sum(ac_sub, v32_land(j2,"other_planted",ac_sub) * sum(ct, im_thin_yield_oplant(ct,j2,ac_sub)));
 
 *' Sawlog-grade wood for the floor of module 73: plantations at the fraction of their class, other planted forest at the
 *' age-dependent fraction of natural stands (module 52), thinning wood at its fixed share. Sawlog-grade wood cannot exceed

@@ -5,11 +5,19 @@
 *** |  MAgPIE License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: magpie@pik-potsdam.de
 
+* thinned area per age class: the cell's thinning wood spread in proportion to the managed area not taken by logging
+p35_thin_secdforest(t,j,ac) = 0;
+p35_thin_secdforest(t,j,ac_sub)$(im_thin_yield_secdforest(t,j,ac_sub) > 0) =
+  max(0, pm_managed_shr(j) * v35_secdforest.l(j,ac_sub) - v35_log_secdforest.l(j,ac_sub) * s35_log_cycle / m_timestep_length_forestry);
+p35_thin_wmax(j) = sum(ac_sub, p35_thin_secdforest(t,j,ac_sub) * p35_thin_yield_secdforest(t,j,ac_sub));
+p35_thin_secdforest(t,j,ac)$(p35_thin_wmax(j) > 0) = p35_thin_secdforest(t,j,ac) * v35_prod_thin_secdforest.l(j) / p35_thin_wmax(j);
+p35_thin_secdforest(t,j,ac)$(p35_thin_wmax(j) <= 0) = 0;
+
 *secdforest age class calculation
 pc35_secdforest(j,ac) = v35_secdforest.l(j,ac);
 * stand density at the end of the step: the unthinned part keeps its gain
 pc35_dens(j,ac) = p35_dens(t,j,ac) * (1 + m_timestep_length_forestry * p35_dens_rate(t,j,ac)
-  * (1 - v35_thin_secdforest.l(j,ac) / max(v35_secdforest.l(j,ac), 1e-12))
+  * (1 - p35_thin_secdforest(t,j,ac) / max(v35_secdforest.l(j,ac), 1e-12))
   - p35_log_loss(t,j,ac) * v35_log_secdforest.l(j,ac) / max(v35_secdforest.l(j,ac), 1e-12))
   + p35_dens_rec(t,j,ac);
 x35_dens_post(t,j,ac) = pc35_dens(j,ac);
@@ -31,7 +39,6 @@ pm_max_forest_est(t+1,j)$(pm_max_forest_est(t+1,j) < 1e-6) = 0;
  ov35_secdforest_reduction(t,j,ac,"marginal")              = v35_secdforest_reduction.m(j,ac);
  ov35_primforest_reduction(t,j,"marginal")                 = v35_primforest_reduction.m(j);
  ov35_hvarea_secdforest(t,j,ac,"marginal")                 = v35_hvarea_secdforest.m(j,ac);
- ov35_thin_secdforest(t,j,ac,"marginal")                   = v35_thin_secdforest.m(j,ac);
  ov35_log_secdforest(t,j,ac,"marginal")                    = v35_log_secdforest.m(j,ac);
  ov35_prod_thin_secdforest(t,j,"marginal")                 = v35_prod_thin_secdforest.m(j);
  ov35_hvarea_other(t,j,othertype35,ac,"marginal")          = v35_hvarea_other.m(j,othertype35,ac);
@@ -65,10 +72,9 @@ pm_max_forest_est(t+1,j)$(pm_max_forest_est(t+1,j) < 1e-6) = 0;
  oq35_hvarea_other(t,j,othertype35,ac,"marginal")          = q35_hvarea_other.m(j,othertype35,ac);
  oq35_hvarea_secdforest(t,j,ac,"marginal")                 = q35_hvarea_secdforest.m(j,ac);
  oq35_hvarea_primforest(t,j,"marginal")                    = q35_hvarea_primforest.m(j);
- oq35_thin_secdforest(t,j,ac,"marginal")                   = q35_thin_secdforest.m(j,ac);
+ oq35_thin_secdforest(t,j,"marginal")                      = q35_thin_secdforest.m(j);
  oq35_log_managed(t,j,ac,"marginal")                       = q35_log_managed.m(j,ac);
  oq35_log_wood(t,j,"marginal")                             = q35_log_wood.m(j);
- oq35_prod_thin_secdforest(t,j,"marginal")                 = q35_prod_thin_secdforest.m(j);
  oq35_prod_branch(t,j,"marginal")                          = q35_prod_branch.m(j);
  oq35_prod_sawlog(t,j,"marginal")                          = q35_prod_sawlog.m(j);
  oq35_sawlog_wood(t,j,"marginal")                          = q35_sawlog_wood.m(j);
@@ -95,7 +101,6 @@ pm_max_forest_est(t+1,j)$(pm_max_forest_est(t+1,j) < 1e-6) = 0;
  ov35_secdforest_reduction(t,j,ac,"level")                 = v35_secdforest_reduction.l(j,ac);
  ov35_primforest_reduction(t,j,"level")                    = v35_primforest_reduction.l(j);
  ov35_hvarea_secdforest(t,j,ac,"level")                    = v35_hvarea_secdforest.l(j,ac);
- ov35_thin_secdforest(t,j,ac,"level")                      = v35_thin_secdforest.l(j,ac);
  ov35_log_secdforest(t,j,ac,"level")                       = v35_log_secdforest.l(j,ac);
  ov35_prod_thin_secdforest(t,j,"level")                    = v35_prod_thin_secdforest.l(j);
  ov35_hvarea_other(t,j,othertype35,ac,"level")             = v35_hvarea_other.l(j,othertype35,ac);
@@ -129,10 +134,9 @@ pm_max_forest_est(t+1,j)$(pm_max_forest_est(t+1,j) < 1e-6) = 0;
  oq35_hvarea_other(t,j,othertype35,ac,"level")             = q35_hvarea_other.l(j,othertype35,ac);
  oq35_hvarea_secdforest(t,j,ac,"level")                    = q35_hvarea_secdforest.l(j,ac);
  oq35_hvarea_primforest(t,j,"level")                       = q35_hvarea_primforest.l(j);
- oq35_thin_secdforest(t,j,ac,"level")                      = q35_thin_secdforest.l(j,ac);
+ oq35_thin_secdforest(t,j,"level")                         = q35_thin_secdforest.l(j);
  oq35_log_managed(t,j,ac,"level")                          = q35_log_managed.l(j,ac);
  oq35_log_wood(t,j,"level")                                = q35_log_wood.l(j);
- oq35_prod_thin_secdforest(t,j,"level")                    = q35_prod_thin_secdforest.l(j);
  oq35_prod_branch(t,j,"level")                             = q35_prod_branch.l(j);
  oq35_prod_sawlog(t,j,"level")                             = q35_prod_sawlog.l(j);
  oq35_sawlog_wood(t,j,"level")                             = q35_sawlog_wood.l(j);
@@ -159,7 +163,6 @@ pm_max_forest_est(t+1,j)$(pm_max_forest_est(t+1,j) < 1e-6) = 0;
  ov35_secdforest_reduction(t,j,ac,"upper")                 = v35_secdforest_reduction.up(j,ac);
  ov35_primforest_reduction(t,j,"upper")                    = v35_primforest_reduction.up(j);
  ov35_hvarea_secdforest(t,j,ac,"upper")                    = v35_hvarea_secdforest.up(j,ac);
- ov35_thin_secdforest(t,j,ac,"upper")                      = v35_thin_secdforest.up(j,ac);
  ov35_log_secdforest(t,j,ac,"upper")                       = v35_log_secdforest.up(j,ac);
  ov35_prod_thin_secdforest(t,j,"upper")                    = v35_prod_thin_secdforest.up(j);
  ov35_hvarea_other(t,j,othertype35,ac,"upper")             = v35_hvarea_other.up(j,othertype35,ac);
@@ -193,10 +196,9 @@ pm_max_forest_est(t+1,j)$(pm_max_forest_est(t+1,j) < 1e-6) = 0;
  oq35_hvarea_other(t,j,othertype35,ac,"upper")             = q35_hvarea_other.up(j,othertype35,ac);
  oq35_hvarea_secdforest(t,j,ac,"upper")                    = q35_hvarea_secdforest.up(j,ac);
  oq35_hvarea_primforest(t,j,"upper")                       = q35_hvarea_primforest.up(j);
- oq35_thin_secdforest(t,j,ac,"upper")                      = q35_thin_secdforest.up(j,ac);
+ oq35_thin_secdforest(t,j,"upper")                         = q35_thin_secdforest.up(j);
  oq35_log_managed(t,j,ac,"upper")                          = q35_log_managed.up(j,ac);
  oq35_log_wood(t,j,"upper")                                = q35_log_wood.up(j);
- oq35_prod_thin_secdforest(t,j,"upper")                    = q35_prod_thin_secdforest.up(j);
  oq35_prod_branch(t,j,"upper")                             = q35_prod_branch.up(j);
  oq35_prod_sawlog(t,j,"upper")                             = q35_prod_sawlog.up(j);
  oq35_sawlog_wood(t,j,"upper")                             = q35_sawlog_wood.up(j);
@@ -223,7 +225,6 @@ pm_max_forest_est(t+1,j)$(pm_max_forest_est(t+1,j) < 1e-6) = 0;
  ov35_secdforest_reduction(t,j,ac,"lower")                 = v35_secdforest_reduction.lo(j,ac);
  ov35_primforest_reduction(t,j,"lower")                    = v35_primforest_reduction.lo(j);
  ov35_hvarea_secdforest(t,j,ac,"lower")                    = v35_hvarea_secdforest.lo(j,ac);
- ov35_thin_secdforest(t,j,ac,"lower")                      = v35_thin_secdforest.lo(j,ac);
  ov35_log_secdforest(t,j,ac,"lower")                       = v35_log_secdforest.lo(j,ac);
  ov35_prod_thin_secdforest(t,j,"lower")                    = v35_prod_thin_secdforest.lo(j);
  ov35_hvarea_other(t,j,othertype35,ac,"lower")             = v35_hvarea_other.lo(j,othertype35,ac);
@@ -257,10 +258,9 @@ pm_max_forest_est(t+1,j)$(pm_max_forest_est(t+1,j) < 1e-6) = 0;
  oq35_hvarea_other(t,j,othertype35,ac,"lower")             = q35_hvarea_other.lo(j,othertype35,ac);
  oq35_hvarea_secdforest(t,j,ac,"lower")                    = q35_hvarea_secdforest.lo(j,ac);
  oq35_hvarea_primforest(t,j,"lower")                       = q35_hvarea_primforest.lo(j);
- oq35_thin_secdforest(t,j,ac,"lower")                      = q35_thin_secdforest.lo(j,ac);
+ oq35_thin_secdforest(t,j,"lower")                         = q35_thin_secdforest.lo(j);
  oq35_log_managed(t,j,ac,"lower")                          = q35_log_managed.lo(j,ac);
  oq35_log_wood(t,j,"lower")                                = q35_log_wood.lo(j);
- oq35_prod_thin_secdforest(t,j,"lower")                    = q35_prod_thin_secdforest.lo(j);
  oq35_prod_branch(t,j,"lower")                             = q35_prod_branch.lo(j);
  oq35_prod_sawlog(t,j,"lower")                             = q35_prod_sawlog.lo(j);
  oq35_sawlog_wood(t,j,"lower")                             = q35_sawlog_wood.lo(j);

@@ -71,9 +71,6 @@ p32_carbon_density_ac(t,j,"ndc",ac,ag_pools) = pm_carbon_density_secdforest_ac(t
 *' other_planted, built in module 52). CRITICAL:
 *' must be set before q32_carbon (which sums the full type32 set) or other_planted would be booked at density 0.
 p32_carbon_density_ac(t,j,"other_planted",ac,ag_pools) = pm_carbon_density_other_planted_ac(t,j,ac,ag_pools);
-v32_thin_forestry.lo(j,ac) = 0;
-v32_thin_forestry.up(j,ac) = Inf;
-v32_thin_forestry.fx(j,ac)$(sum(ct, im_thin_yield_oplant(ct,j,ac)) <= 0) = 0;
 
 *' CDR from afforestation for each age-class, depending on planning horizon.
 p32_cdr_ac(t,j,ac)$(ord(ac) > 1 AND (ord(ac)-1) <= s32_planning_horizon/5)
