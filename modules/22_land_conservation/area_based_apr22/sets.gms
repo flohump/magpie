@@ -31,6 +31,9 @@ sets
   reconv_pool22 Land pools with reconversion targets
   / ag, forest, forest_consv /
 
+  reconv_move22(reconv_pool22) Pools whose targets move between clusters of a region
+  / ag, forest /
+
   reconv_stage22 Milestones of reconversion targets
   / m1, m2 /
 
