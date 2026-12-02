@@ -5,6 +5,12 @@
 *** |  MAgPIE License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: magpie@pik-potsdam.de
 
+p14_past_consv_shr(j) = 0;
+if(m_year(t) >= s14_past_consv_start,
+  p14_past_consv_shr(j)$(pcm_land(j,"past") > 0) =
+        min(1, sum(consv_type, pm_land_conservation(t,j,"past",consv_type)) / pcm_land(j,"past"));
+);
+
 *** EOF presolve.gms ***
 
 * calculate carbon density

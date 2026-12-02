@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### added
 - **22_land_conservation** BTC2 conservation option from its own optional file (`consv_prio_btc2.cs3`) and optional reconversion targets for agricultural land and managed forest (`s22_reconversion`, `f22_reconv_target.cs3`); in **35_natveg**, reconverted land that matures to secondary forest stays protected
+- **14_yields** switch `s14_past_consv_start` (default off): from this year on, protected pasture management and tau spillover are capped at the time step before
 - **scripts/start** BTC2 round 3 start script and AgMIP land conversion cost calibration
 
 ### fixed

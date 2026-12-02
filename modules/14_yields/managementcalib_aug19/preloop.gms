@@ -194,4 +194,7 @@ if ((s14_degradation = 1),
                                 + i14_yields_calib(t,j,kcr,w) * f14_kcr_pollinator_dependence(kcr) * f14_yld_ncp_report(t,j,"poll_suff");
 );
 
+* Pasture management of 1995 until the first postsolve sets it
+p14_past_mngmnt_consv(j) = 1;
+
 *' @stop
