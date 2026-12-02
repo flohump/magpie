@@ -17,7 +17,7 @@ library(gms)
 source("scripts/start_functions.R")
 source("config/default.cfg")
 
-cfg$info$flag <- "BTC2v16"
+cfg$info$flag <- "BTC2v17"
 cfg$results_folder <- "output/:title:"
 cfg$force_replace <- TRUE
 cfg$gms$c_timesteps <- "5year"
@@ -63,7 +63,7 @@ for (s in runs) {
   cfg$gms$c56_mute_ghgprices_until <- mute[[x$smip]]
 
   if (!is.null(x$consv)) {
-    # Protocol layer 4 on top of WDPA by 2030; crop and pasture keep their use and, from 2030, their intensity
+    # Protocol layer 4 on top of WDPA by 2030; crop and pasture keep their use and do not intensify from 2030
     cfg$gms$c22_protect_scenario <- cfg$gms$c22_protect_scenario_noselect <- "BTC2"
     cfg$gms$land_consv <- "crop, past, primforest, secdforest, other"
     cfg$gms$s22_restore_land <- 0

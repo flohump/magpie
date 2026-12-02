@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   
 ### added
 - **22_land_conservation** BTC2 conservation option from its own optional file (`consv_prio_btc2.cs3`) and optional reconversion targets for agricultural land and managed forest (`s22_reconversion`, `f22_reconv_target.cs3`); in **35_natveg**, reconverted land that matures to secondary forest stays protected
-- **14_yields** switch `s14_past_consv_start` (default off): from this year on, protected pasture keeps the management factor and tau spillover of the time step before
+- **14_yields** switch `s14_past_consv_start` (default off): from this year on, protected pasture management and tau spillover are capped at the time step before
 - **scripts/start** BTC2 round 3 start script and AgMIP land conversion cost calibration
 - **32_forestry** added switch `s32_ndc_aff_limit` (NPI/NDC afforestation lock on natural forest conversion in the afforesting policy regions, 0 off, 1 on) and input `npi_ndc_aff_lock_share.cs3` (share of each cluster's natural forest in policy regions with rising NPI/NDC afforestation)
 - **35_natveg** added interface `vm_natforest_conversion` (primary forest reduction plus secondary forest reduction net of its harvest), declared free

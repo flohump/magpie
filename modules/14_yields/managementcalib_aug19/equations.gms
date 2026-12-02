@@ -30,8 +30,8 @@ q14_yield_crop(j2,kcr,w) ..
 *' Additionally, the parameter `s14_yld_past_switch` can be used to capture a
 *' certain magnitude of spillovers of the yield increase due to technological
 *' change from the time step before. It can range from 0 (no spillover) to 1
-*' (full spillover). From `s14_past_consv_start` on, protected pasture keeps both factors
-*' of the time step before.
+*' (full spillover). From `s14_past_consv_start` on, both factors of protected pasture
+*' are capped at their level of the time step before (no intensification).
 
 q14_yield_past(j2,w) ..
  vm_yld(j2,"pasture",w) =e=
@@ -39,4 +39,6 @@ q14_yield_past(j2,w) ..
  * sum(cell(i2,j2),pm_past_mngmnt_factor(ct,i2)))
  * (1 + s14_yld_past_switch*(sum((cell(i2,j2), supreg(h2,i2)), pcm_tau(j2, "crop")/fm_tau1995(h2)) - 1))
  * (1 - p14_past_consv_shr(j2))
- + sum(ct, i14_yields_calib(ct,j2,"pasture",w)) * p14_past_consv_shr(j2) * p14_past_mngmnt_consv(j2);
+ + sum(ct, i14_yields_calib(ct,j2,"pasture",w)) * p14_past_consv_shr(j2)
+ * min(p14_past_mngmnt_consv(j2), sum((ct,cell(i2,j2)), pm_past_mngmnt_factor(ct,i2))
+       * (1 + s14_yld_past_switch*(sum((cell(i2,j2), supreg(h2,i2)), pcm_tau(j2, "crop")/fm_tau1995(h2)) - 1)));
