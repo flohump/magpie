@@ -88,7 +88,7 @@
 *' against the previous time step. Primary forest reduction counts in full, harvest included: by design the lock counts
 *' primary forest harvest as conversion, although harvested primary forest regrows as secondary forest, as harvested
 *' secondary forest does (`q35_secdforest_regeneration`). Secondary forest reduction counts net of its harvested area,
-*' which `q35_hvarea_secdforest` keeps at or below the reduction. Read by the NPI/NDC afforestation lock in [32_forestry].
+*' that is its conversion (`q35_secdforest_conv`). Read by the NPI/NDC afforestation lock in [32_forestry].
 
  q35_natforest_conversion(j2) .. vm_natforest_conversion(j2) =e=
  v35_primforest_reduction(j2)
@@ -244,39 +244,28 @@ q35_sustained_yield_secdforest(j2)$(s35_hvarea = 2)..
               =l=
               p35_sustained_yield_secdforest(j2);
 
-*' Following equations show the harvested area from natural vegetation i.e. primary
-*' forests, secondary forests and other land. Harvested area for production purposes
-*' can be lower than or equal to the land reduction in natural vegetation, as not all
-*' lost area is (or should be) used for production.
-
-q35_hvarea_secdforest(j2,ac_sub)..
-                v35_hvarea_secdforest(j2,ac_sub)
-                =l=
-                v35_secdforest_reduction(j2,ac_sub);
+*' Harvested area of primary forest can be lower than or equal to its land reduction, as not all
+*' lost area is (or should be) used for production. For secondary forest and other land the split
+*' of the reduction below sets the same limit.
 
 q35_hvarea_primforest(j2)..
                 v35_hvarea_primforest(j2)
                 =l=
                 v35_primforest_reduction(j2);
 
-q35_hvarea_other(j2,othertype35,ac_sub)..
-                v35_hvarea_other(j2,othertype35,ac_sub)
-                =l=
-                v35_other_reduction(j2,othertype35,ac_sub);
-
-*' Land reduction beyond the harvested area is conversion to another land use. Conversion clears all age
-*' classes of a cell in proportion to their area, so that the carbon released per hectare is the pool average
-*' and not the lowest class. Harvest keeps its free age-class choice.
+*' The reduction of each age class consists of its harvested area and its conversion to another land use.
+*' Conversion takes the same share of every age class of a cell, so that the carbon released per hectare is
+*' the pool average and not that of the youngest classes. Harvest keeps its free age-class choice.
 
 q35_secdforest_conv(j2,ac_sub)..
-                v35_secdforest_reduction(j2,ac_sub) - v35_hvarea_secdforest(j2,ac_sub)
+                v35_secdforest_reduction(j2,ac_sub)
                 =e=
-                v35_secdforest_conv_shr(j2) * pc35_secdforest(j2,ac_sub);
+                v35_hvarea_secdforest(j2,ac_sub) + v35_secdforest_conv_shr(j2) * pc35_secdforest(j2,ac_sub);
 
 q35_other_conv(j2,othertype35,ac_sub)..
-                v35_other_reduction(j2,othertype35,ac_sub) - v35_hvarea_other(j2,othertype35,ac_sub)
+                v35_other_reduction(j2,othertype35,ac_sub)
                 =e=
-                v35_other_conv_shr(j2,othertype35) * pc35_land_other(j2,othertype35,ac_sub);
+                v35_hvarea_other(j2,othertype35,ac_sub) + v35_other_conv_shr(j2,othertype35) * pc35_land_other(j2,othertype35,ac_sub);
 
 
 *' The constraint for overall forest establishment, including forestry, is given
