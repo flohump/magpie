@@ -197,8 +197,8 @@ q32_cost_recur(i2) .. v32_cost_recur(i2) =e=
 *' harvestable biomass newly established plantations can realize based on rotation lengths.
 *' This is defined as the expected growing stock at harvest (`i32_growing_stock_at_harvest`).
 
-*' Future expected production is calculated for the establishment decision below and the costs above
-*' based on newly established areas and expected growing stock at harvest.
+*' Future expected production of the newly established areas (expected growing stock at harvest) enters the
+*' establishment cost above.
 
 q32_prod_forestry_future(i2) ..
               v32_prod_forestry_future(i2)
@@ -210,7 +210,7 @@ q32_prod_forestry_future(i2) ..
 *' the technical balance term) has to be equal or larger than future demand multiplied with the plantation contribution
 *' factor.
 
-q32_establishment_demand(i2)$s32_establishment_dynamic ..
+q32_establishment_demand(i2)$(s32_establishment_dynamic = 1 AND sum(ct, p32_plant_contr(ct,i2)) > 0) ..
               sum(cell(i2,j2), (sum(ac, v32_land(j2,"plant",ac)) + v32_land_missing(j2))
                 * sum(ct, i32_growing_stock_at_harvest(ct,j2) / (p32_rotation_cellular_harvesting(ct,j2) * s32_ageclass_length)))
               =g=
@@ -218,9 +218,9 @@ q32_establishment_demand(i2)$s32_establishment_dynamic ..
               ;
 
 *' In the years with FRA data the plantation estate follows the FRA plantation area (scaled to the model's initial
-*' estate); the demand-based constraint above then carries a zero share.
+*' estate); the demand-based constraint above applies only after the FRA period.
 
-q32_establishment_area(i2)$s32_establishment_dynamic ..
+q32_establishment_area(i2)$(s32_establishment_dynamic = 1 AND sum(ct, p32_plant_area_target(ct,i2)) > 0) ..
               sum((cell(i2,j2),ac), v32_land(j2,"plant",ac)) + sum(cell(i2,j2), v32_land_missing(j2))
               =g=
               sum(ct, p32_plant_area_target(ct,i2))
@@ -228,7 +228,8 @@ q32_establishment_area(i2)$s32_establishment_dynamic ..
 
 *' After the FRA period the sustainable supply of the estate may not exceed the larger of the demand-based need and the
 *' standing estate's supply, so timber plantations are established for wood demand only (a carbon price acts on the
-*' afforestation pool).
+*' afforestation pool). A region without an initial plantation estate has no FRA target and no demand share and
+*' establishes no plantations.
 
 q32_establishment_cap(i2)$(s32_establishment_dynamic = 1 AND sum(ct, p32_plant_area_target(ct,i2)) = 0) ..
               sum(cell(i2,j2), sum(ac, v32_land(j2,"plant",ac))
@@ -246,17 +247,18 @@ q32_plant_harvest_bound(i2)$(sum(ct, p32_plant_harvest_bound(ct,i2)) > 0) ..
               sum(ct, p32_plant_harvest_bound(ct,i2))
               ;
 
-*' Other planted forest does not expand: its area per cell stays at or below the area of the previous time step.
+*' Other planted forest does not expand: its area per cell stays at or below the area of the previous time step. With
+*' `q32_establishment_hvarea` it re-establishes exactly its harvested area while demand does not fall.
 
 q32_oplant_hold(j2)$s32_establishment_dynamic ..
               sum(ac, v32_land(j2,"other_planted",ac)) =l= sum(ac, pc32_land(j2,"other_planted",ac));
 
-*' The harvest of each managed pool in a cell (thinning included) is limited to the sustained yield of its estate (stock
-*' above the harvest age spread over one harvest age plus the increment of the younger stands), as for natural vegetation.
+*' The clear-cut harvest of each managed pool in a cell is limited to the sustained yield of its estate (stock above the
+*' harvest age spread over one harvest age plus the increment of the younger stands), as for natural vegetation; thinning
+*' has its own limit (`q32_thin_forestry`).
 
 q32_sustained_yield(j2,harvest32)$(s32_hvarea = 2) ..
               sum(ac_sub, v32_hvarea_forestry(j2,harvest32,ac_sub) * p32_gs_forestry(j2,ac_sub,harvest32)) / m_timestep_length_forestry
-              + v32_prod_thin_forestry(j2)$sameas(harvest32,"other_planted")
               =l=
               p32_sustained_yield(j2,harvest32)
               ;
@@ -315,7 +317,8 @@ q32_thin_forestry(j2)..
 
 *' Sawlog-grade wood for the floor of module 73: plantations at the fraction of their class, other planted forest at the
 *' age-dependent fraction of natural stands (module 52), thinning wood at its fixed share. Sawlog-grade wood cannot exceed
-*' the physical sawlog content of the harvest nor the part of it sold as industrial roundwood.
+*' the physical sawlog content of the harvest nor the part of it sold as industrial roundwood (plantation wood, all of it
+*' industrial roundwood, at its sawlog fraction).
 
 q32_prod_sawlog(j2)..
                          vm_prod_sawlog_forestry(j2)
@@ -328,7 +331,7 @@ q32_prod_sawlog(j2)..
 q32_sawlog_wood(j2)..
                          vm_prod_sawlog_forestry(j2)
                          =l=
-                         vm_prod_forestry(j2,"wood");
+                         vm_prod_forestry(j2,"wood") - (1 - pm_sawlog_frac_plant(j2)) * vm_prod_wood_plant(j2);
 
 *' Plantation harvest volume for the sawlog floor of module 73.
 
@@ -338,13 +341,13 @@ q32_prod_wood_plant(j2)..
                          sum(cell(i2,j2), pm_removal_factor(i2,"wood"))
                          * sum(ac_sub, v32_hvarea_forestry(j2,"plant",ac_sub) * p32_gs_forestry(j2,ac_sub,"plant")) / m_timestep_length_forestry;
 
-*' Wood fuel from the managed pools comes only from other planted forest (harvest and thinning), not from plantations.
+*' Plantation harvest is sold as industrial roundwood, so wood fuel from the managed pools comes only from other planted
+*' forest (harvest and thinning).
 
 q32_woodfuel_oplant(j2)..
-                         vm_prod_forestry(j2,"woodfuel") / sum(cell(i2,j2), pm_removal_factor(i2,"woodfuel"))
-                         =l=
-                         sum(ac_sub, v32_hvarea_forestry(j2,"other_planted",ac_sub) * p32_gs_forestry(j2,ac_sub,"other_planted")) / m_timestep_length_forestry
-                       + v32_prod_thin_forestry(j2);
+                         vm_prod_forestry(j2,"wood")
+                         =g=
+                         vm_prod_wood_plant(j2);
 
 *' Harvesting cost in plantations is defined as the cost incurred while removing
 *' biomass from such forests.

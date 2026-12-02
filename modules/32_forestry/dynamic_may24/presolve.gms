@@ -124,6 +124,7 @@ v32_land.up(j,type32,ac) = Inf;
 if(s32_hvarea = 0,
 *** zero. Fixed timber plantations. No harvest. No establisment.
   v32_hvarea_forestry.fx(j,harvest32,ac_sub) = 0;
+  v32_prod_thin_forestry.fx(j) = 0;
   v32_land.fx(j,harvest32,ac) = pc32_land(j,harvest32,ac);
   s32_establishment_static = 1;
   s32_establishment_dynamic = 0;
@@ -246,8 +247,7 @@ p32_plant_supply_cap(t,i) = max(sum(kforestry, p32_demand_forestry_future(t,i,kf
 p32_sustained_yield(j,harvest32) =
   ( sum(ac$(ac.off >= p32_rotation_harvest(t,j,harvest32)), pc32_land(j,harvest32,ac) * p32_gs_forestry(j,ac,harvest32)) / p32_rotation_harvest(t,j,harvest32)
   + sum(ac$(ac.off < p32_rotation_harvest(t,j,harvest32)), pc32_land(j,harvest32,ac) * (p32_gs_forestry(j,ac+1,harvest32) - p32_gs_forestry(j,ac,harvest32)))
-  ) / s32_ageclass_length
-  + sum(ac, pc32_land(j,harvest32,ac) * im_thin_yield_oplant(t,j,ac))$sameas(harvest32,"other_planted");
+  ) / s32_ageclass_length;
 
 * Avoid conflict between afforestation for carbon uptake on land and secdforest restoration
 pm_land_conservation(t,j,"secdforest","restore")$(pm_land_conservation(t,j,"secdforest","restore") > sum(ac, p32_land(t,j,"ndc",ac) + p32_land(t,j,"other_planted",ac) + v32_land.lo(j,"plant",ac) + p32_land(t,j,"aff",ac))+ p32_aff_pol_timestep(t,j))

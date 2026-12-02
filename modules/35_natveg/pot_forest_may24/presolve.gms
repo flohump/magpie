@@ -310,6 +310,8 @@ if(s35_hvarea = 0,
  v35_hvarea_secdforest.fx(j,ac_sub) = 0;
  v35_hvarea_primforest.fx(j) = 0;
  v35_hvarea_other.fx(j,othertype35,ac_sub) = 0;
+ v35_prod_thin_secdforest.fx(j) = 0;
+ v35_log_secdforest.fx(j,ac) = 0;
 elseif s35_hvarea = 1,
  v35_hvarea_secdforest.fx(j,ac_sub) = (v35_secdforest.l(j,ac_sub) - v35_secdforest.lo(j,ac_sub))*s35_hvarea_secdforest*m_timestep_length_forestry;
  v35_hvarea_primforest.fx(j) = (vm_land.l(j,"primforest") - vm_land.lo(j,"primforest"))*s35_hvarea_primforest*m_timestep_length_forestry;
@@ -352,5 +354,4 @@ p35_rotation_secdforest(j)$(smax(ac$(ac.off > 0), im_growing_stock(t,j,ac,"secdf
 p35_sustained_yield_secdforest(j) =
   ( sum(ac$(ac.off >= p35_rotation_secdforest(j)), pc35_secdforest(j,ac) * p35_gs_secdforest(t,j,ac)) / p35_rotation_secdforest(j)
   + sum(ac$(ac.off < p35_rotation_secdforest(j)), pc35_secdforest(j,ac) * p35_dens(t,j,ac) * (im_growing_stock(t,j,ac+1,"secdforest") - im_growing_stock(t,j,ac,"secdforest")))
-  ) / 5
-  + pm_managed_shr(j) * sum(ac, pc35_secdforest(j,ac) * p35_thin_yield_secdforest(t,j,ac));
+  ) / 5;

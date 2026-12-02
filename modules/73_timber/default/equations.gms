@@ -7,7 +7,7 @@
 
 *' @equations
 
-*' Timber production cost has six components:
+*' Timber production cost has seven components:
 *' 1. Base production cost: all timber (plantation + natveg) pays `im_timber_prod_cost(i)`
 *'    per tDM, regionalized via wood density (source: 89/44 USD17MER/m3 for wood/woodfuel).
 *' 2. Natveg cost premium: natveg timber pays an additional `s73_natveg_cost_premium` (15%)
@@ -19,8 +19,8 @@
 *'    high cost for the slack variable `v73_prod_heaven_timber`, used only as a last
 *'    resort to ensure technical feasibility when timber demand cannot be met from
 *'    available forest resources.
-*' 6. Wood fuel from sources outside the modelled stocks at the wood fuel production cost; the slacks of the sawlog and
-*'    natural-forest floors at `s73_free_prod_cost`.
+*' 5. Slacks of the sawlog and natural-forest floors at `s73_free_prod_cost`. Wood fuel from sources outside the
+*'    modelled stocks is part of `vm_prod` and pays the base production cost of component 1.
 
 q73_cost_timber(i2)..
                     vm_cost_timber(i2)
@@ -29,14 +29,13 @@ q73_cost_timber(i2)..
                     + sum((cell(i2,j2),land_natveg,kforestry), vm_prod_natveg(j2,land_natveg,kforestry)
                         * (i73_timber_prod_cost_natveg(i2,kforestry) - im_timber_prod_cost(i2,kforestry)))
                     + sum(cell(i2,j2), v73_prod_residues(j2)) * s73_residue_removal_cost
-                    + sum(cell(i2,j2), v73_prod_nonforest(j2)) * im_timber_prod_cost(i2,"woodfuel")
                     + sum((cell(i2,j2),kforestry), v73_prod_heaven_timber(j2,kforestry) * s73_free_prod_cost)
                     + (v73_sawlog_slack(i2) + v73_natforest_slack(i2)) * s73_free_prod_cost
-*' 5. Sticky harvest-capacity investment: annuitized cost of expanding natveg harvest capacity
+*' 6. Sticky harvest-capacity investment: annuitized cost of expanding natveg harvest capacity
 *'    (see `q73_invest_harvest`). Zero when `s73_sticky_harvest`=0 or at the ord(t)=1 seed step.
                     + sum((cell(i2,j2),land_natveg), v73_invest_harvest(j2,land_natveg))
                         * sum(ct, (pm_interest(ct,i2) + s73_hvcapital_depreciation) / (1+pm_interest(ct,i2)))
-*' 6. Symmetric down-ramp penalty: annuitized cost of reducing natveg harvest below the existing capacity
+*' 7. Symmetric down-ramp penalty: annuitized cost of reducing natveg harvest below the existing capacity
 *'    (see `q73_disinvest_harvest`), at the same per-unit rate as the up-ramp.
                     + sum((cell(i2,j2),land_natveg), v73_disinvest_harvest(j2,land_natveg))
                         * sum(ct, (pm_interest(ct,i2) + s73_hvcapital_depreciation) / (1+pm_interest(ct,i2)))
@@ -126,7 +125,7 @@ q73_sawlog(i2)$(s73_sawlog_floor = 1)..
   sum(cell(i2,j2), vm_prod_sawlog_natveg(j2) + vm_prod_sawlog_forestry(j2)) + v73_sawlog_slack(i2)
   =g=
   min(sum(ct, f73_sawlog_share(ct,i2)), s73_sawlog_share_max)
-  * sum(cell(i2,j2), vm_prod(j2,"wood") - v73_prod_heaven_timber(j2,"wood") - vm_prod_wood_plant(j2))
+  * sum(cell(i2,j2), vm_prod_forestry(j2,"wood") - vm_prod_wood_plant(j2) + sum(land_natveg, vm_prod_natveg(j2,land_natveg,"wood")))
   + sum(cell(i2,j2), pm_sawlog_frac_plant(j2) * vm_prod_wood_plant(j2));
 
 *' Natural-forest floor (`f73_natforest_share`, given where selective logging is modelled): secondary and primary forest
@@ -135,6 +134,6 @@ q73_sawlog(i2)$(s73_sawlog_floor = 1)..
 q73_natforest(i2)$(f73_natforest_share(i2) > 0)..
   sum(cell(i2,j2), vm_prod_natveg(j2,"secdforest","wood") + vm_prod_natveg(j2,"primforest","wood")) + v73_natforest_slack(i2)
   =g=
-  f73_natforest_share(i2) * sum(cell(i2,j2), vm_prod(j2,"wood") - v73_prod_heaven_timber(j2,"wood"));
+  f73_natforest_share(i2) * sum(cell(i2,j2), vm_prod_forestry(j2,"wood") + sum(land_natveg, vm_prod_natveg(j2,land_natveg,"wood")));
 
 *** EOF equations.gms ***
