@@ -12,19 +12,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **config** additional data updated to `additional_data_rev4.82.tgz` (peatland emission factors `f58_ipcc_wetland_ef3.cs3`)
 - **58_peatland** Drained peatland leaves managed land in proportion to its share of managed land, plus an optional targeted reduction of at most one hectare per hectare of reduced land (`v58_peatlandTargetRed`, tie-breaking cost `s58_target_red_cost`); drained peatland on managed land below `s58_min_manland` moves to unused.
 - **58_peatland** Drained unused peatland is tracked by its former land use (`v58_peatlandUnused`) and keeps that use's emission factors, as IPCC prescribes for land converted to other land; this includes drained peatland of the input map in excess of managed land, e.g. drained forest outside plantations.
+- **scripts/npi_ndc/start_npi_ndc.R** also computes the afforestation policies per policy region and writes the lock share (`npi_ndc_aff_lock_share.cs3`, read into `p32_aff_lock_share`); the per-cluster afforestation policy table is unchanged. `scripts/downloader/inputdelete.cfg` removes the file when new input data are downloaded. `scripts/start_functions.R` recalculates the NPI/NDC tables when this file is missing.
 
 ### added
 - **22_land_conservation** BTC2 conservation option from its own optional file (`consv_prio_btc2.cs3`) and optional reconversion targets for agricultural land and managed forest (`s22_reconversion`, `f22_reconv_target.cs3`); in **35_natveg**, reconverted land that matures to secondary forest stays protected
 - **14_yields** switch `s14_past_consv_start` (default off): from this year on, protected pasture management and tau spillover are capped at the time step before
 - **scripts/start** BTC2 round 3 start script and AgMIP land conversion cost calibration
+- **32_forestry** added switch `s32_ndc_aff_limit` (NPI/NDC afforestation lock on natural forest conversion in the afforesting policy regions, 0 off, 1 on) and input `npi_ndc_aff_lock_share.cs3` (share of each cluster's natural forest in policy regions with rising NPI/NDC afforestation)
+- **35_natveg** added interface `vm_natforest_conversion` (primary forest reduction plus secondary forest reduction net of its harvest), declared free
 
 ### removed
 - **58_peatland** balance variables `v58_balance`, `v58_balance2` and their penalty `s58_balance_penalty`, which capped the reduction of managed land.
+- **35_natveg** removed interface `vm_natforest_reduction` and equation `q35_natforest_reduction`: their only reader was the old lock.
 
 ### fixed
 - **13_tc** `p13_cropland_consv_shr` is set only from `s13_croparea_consv_start` on, so `c13_croparea_consv` no longer changes the historical period
 - **15_food** With `s15_exo_diet = 3`, empty EAT-Lancet food groups get their small amount only in time steps with an active fader, so the historical period no longer changes; the pulses target is guarded against division by zero
 - **58_peatland** CH4 factors of rewetted (and thereby intact) peatland in boreal and tropical zones were used in kg CH4-C instead of kg CH4 (25 % too low).
+- **32_forestry** NPI/NDC afforestation lock (`q32_ndc_aff_limit`). Before, any NPI/NDC afforestation in a cluster set all natural forest reduction there to zero, so one country's afforestation froze the natural forest of every country in the cluster and also blocked timber harvest of secondary forest. Now natural forest conversion (`vm_natforest_conversion`) in such a cluster may not exceed the natural forest outside the policy regions whose afforestation rises in the time step (`p32_aff_lock_share`, new switch `s32_ndc_aff_limit`: 0 off, 1 on, default 1). Secondary forest can be harvested for timber but not cleared; primary forest can be neither. Land use changes from 2000 on (default run, World 2050: forest -79 Mha, other land +71 Mha); in 1995, with no cluster locked, the reformulation gives another optimum (prices, timber emissions). The land-conversion cost calibration is not updated.
 
 ## [4.14.2] - 2026-11-03
 
