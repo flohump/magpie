@@ -7,6 +7,8 @@
 
 *** Land Patterns are transferred to next timestep
 pcm_land(j,land) = vm_land.l(j,land);
+* solver levels of effectively zero (denormals, rounding noise) become 0
+pcm_land(j,land)$(pcm_land(j,land) < 1e-10) = 0;
 
 *#################### R SECTION START (OUTPUT DEFINITIONS) #####################
  ov_landdiff(t,"marginal")                           = vm_landdiff.m;
