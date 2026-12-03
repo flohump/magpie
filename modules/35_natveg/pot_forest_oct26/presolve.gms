@@ -196,6 +196,14 @@ vm_land_other.up(j,"othernat",ac_sub) = pc35_land_other(j,"othernat",ac_sub);
 * No shr limit on other (only secdforest)
 vm_land_other.up(j,"youngsecdf",ac_sub) = pc35_land_other(j,"youngsecdf",ac_sub);
 vm_land_other.fx(j,"youngsecdf",ac_est) = 0;
+* other land established after sm_fix_SSP2 is kept up to the booked reconversion (also excluded from wood harvest)
+ac_young35(ac) = no;
+ac_young35(ac)$(ac_sub(ac) and (ord(ac) - 1) * 5 < m_year(t) - sm_fix_SSP2) = yes;
+p35_reconv_young(j) = sum((othertype35,ac_young35), pc35_land_other(j,othertype35,ac_young35));
+p35_reconv_keep(j) = 0;
+p35_reconv_keep(j)$(p35_reconv_young(j) > 0) =
+  min(1, min(pm_land_reconv(j), pm_land_conservation(t,j,"other","protect")) / p35_reconv_young(j));
+vm_land_other.lo(j,othertype35,ac_young35) = p35_reconv_keep(j) * pc35_land_other(j,othertype35,ac_young35);
 m_boundfix(vm_land_other,(j,othertype35,ac_sub));
 
 pm_max_forest_est(t,j)$(pm_max_forest_est(t,j) < sum(ac, pc35_land_other(j,"youngsecdf",ac))) = 

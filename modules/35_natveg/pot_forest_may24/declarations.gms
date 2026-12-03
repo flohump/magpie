@@ -34,6 +34,8 @@ parameters
  p35_protection_dist(j,ac)                               Distribution of secondary forest protection (1)
  p35_land_restoration(j,land_natveg)                     Actual secondary forest and other land restoration area (mio. ha)
  p35_restoration_shift(j)                                Restoration of other land instead of secdforest (mio. ha)
+ p35_reconv_young(j)                                     Other land established after sm_fix_SSP2 (mio. ha)
+ p35_reconv_keep(j)                                      Share of young other land kept as reconverted land (1)
 ;
 
 equations
