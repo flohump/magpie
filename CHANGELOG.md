@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **config** additional data updated to `additional_data_rev4.82.tgz` (peatland emission factors `f58_ipcc_wetland_ef3.cs3`)
 - **58_peatland** Drained peatland leaves managed land in proportion to its share of managed land, plus an optional targeted reduction of at most one hectare per hectare of reduced land (`v58_peatlandTargetRed`, tie-breaking cost `s58_target_red_cost`); drained peatland on managed land below `s58_min_manland` moves to unused.
 - **58_peatland** Drained unused peatland is tracked by its former land use (`v58_peatlandUnused`) and keeps that use's emission factors, as IPCC prescribes for land converted to other land; this includes drained peatland of the input map in excess of managed land, e.g. drained forest outside plantations.
+- **58_peatland** realization `v2` renamed to `ipcc2013`.
 - **scripts/npi_ndc/start_npi_ndc.R** also computes the afforestation policies per policy region and writes the lock share (`npi_ndc_aff_lock_share.cs3`, read into `p32_aff_lock_share`); the per-cluster afforestation policy table is unchanged. `scripts/downloader/inputdelete.cfg` removes the file when new input data are downloaded. `scripts/start_functions.R` recalculates the NPI/NDC tables when this file is missing.
 
 ### added
