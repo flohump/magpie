@@ -15,6 +15,9 @@ m_sigmoid_time_interpol(i30_betr_scenario_fader,s30_betr_scenario_start,s30_betr
 *cannot be smaller than 0!
 fm_croparea(t_past,j,w,kcr)$(fm_croparea(t_past,j,w,kcr)<0) = 0;
 
+* Start the first solve from the 1995 croparea, consistent with the production start level
+vm_area.l(j,kcr,w) = fm_croparea("y1995",j,w,kcr);
+
 * Country switch to determine countries for which certain policies shall be applied.
 * In the default case, the policy affects all countries when activated.
 p30_country_switch(iso) = 0;
