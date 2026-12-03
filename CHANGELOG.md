@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **35_natveg** removed interface `vm_natforest_reduction` and equation `q35_natforest_reduction`: their only reader was the old lock.
 
 ### fixed
+- **10_land** carried-over land levels below 1e-10 (solver noise, denormals) are set to 0; a denormal crop level caused a division by zero in the next presolve
 - **30_croparea** the first solve starts from the 1995 croparea (`vm_area.l`), not from zero; the 1995 solve could stall in phase 1 and hit the time limit (as on develop since #864)
 - **13_tc** `p13_cropland_consv_shr` is set only from `s13_croparea_consv_start` on, so `c13_croparea_consv` no longer changes the historical period
 - **15_food** With `s15_exo_diet = 3`, empty EAT-Lancet food groups get their small amount only in time steps with an active fader, so the historical period no longer changes; the pulses target is guarded against division by zero
