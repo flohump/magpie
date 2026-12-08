@@ -157,7 +157,7 @@ p22_reconv_moved(j,reconv_move22) = p22_reconv_moved(j,reconv_move22)
         + max(0, p22_reconv_due(j,reconv_move22) - p22_reconv_cap(j,reconv_move22))
         * sum(cell(i,j)$(p22_reconv_gap(i,reconv_move22) > 0),
           min(1, p22_reconv_spare_reg(i,reconv_move22) / p22_reconv_gap(i,reconv_move22)));
-p22_reconv_ag(t,j) = i22_reconv_target(t,j,"ag") - p22_reconv_moved(j,"ag") + p22_reconv_add(j,"ag");
+p22_reconv_ag(t,j) = max(0, i22_reconv_target(t,j,"ag") - p22_reconv_moved(j,"ag") + p22_reconv_add(j,"ag"));
 p22_reconv(t,j) = min(p22_reconv_cap(j,"ag"), p22_reconv_ag(t,j) - sum(land_reconv22, p22_reconv_done(j,land_reconv22)));
 p22_reconv(t,j)$(p22_reconv(t,j) < 1e-6) = 0;
 * Regional forest targets not met; the pool D remainder counts against conservation-layer forest left in the region
