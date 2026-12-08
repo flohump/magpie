@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **scripts/npi_ndc/start_npi_ndc.R** also computes the afforestation policies per policy region and writes the lock share (`npi_ndc_aff_lock_share.cs3`, read into `p32_aff_lock_share`); the per-cluster afforestation policy table is unchanged. `scripts/downloader/inputdelete.cfg` removes the file when new input data are downloaded. `scripts/start_functions.R` recalculates the NPI/NDC tables when this file is missing.
 
 ### added
+- **main.gms** solve limits as scalars `s_reslim` (wall-clock, default 900 s) and `s_iterlim` (default 1000000), settable via `cfg$gms`
 - **22_land_conservation** optional BTC2 conservation (`consv_prio_btc2.cs3`) and reconversion targets (`s22_reconversion`, `f22_reconv_target.cs3`)
 - **35_natveg** reconverted land stays protected as young other land and after maturing to secondary forest
 - **14_yields** switch `s14_past_consv_start` (default off): from this year on, protected pasture management and tau spillover are capped at the time step before
