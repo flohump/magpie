@@ -17,19 +17,23 @@ library(gms)
 source("scripts/start_functions.R")
 source("config/default.cfg")
 
-cfg$info$flag <- "BTC2v20"
+cfg$info$flag <- "BTC2v24"
 cfg$results_folder <- "output/:title:"
 cfg$force_replace <- TRUE
 cfg$gms$c_timesteps <- "5year"
+# the first solve at 400 clusters needs more than the default 900 s
+cfg$gms$s_reslim <- 3600
 
-# rev4.137, AgMIP regions; cellular data with the BTC2 protocol layers (consv_prio_btc2, f22_reconv_target)
+# rev4.137, AgMIP regions, 400 clusters; cellular data with the BTC2 layers (consv_prio_btc2, f22_reconv_target)
 rev <- "rev4.137BTC2v6_b9baff04"
-cellHash <- c(ssp245 = "4b926f9a", ssp126 = "5033a1ce", ssp119 = "44b34b8f")
+cellHash <- c(ssp245 = "5df20548", ssp126 = "a57adb29", ssp119 = "e1fc916f")
 cfg$input["regional"] <- "rev4.137_b9baff04_magpie.tgz"
 cfg$input["validation"] <- "rev4.137_b9baff04_92e02314_validation.tgz"
-cfg$input["calibration"] <- "calibration_AgMIP_FAO_16Nov26.tgz"
+cfg$input["calibration"] <- "calibration_AgMIP_FAO_c400_06Dec26.tgz"
 # rehabilitation targets (pool B), read by the BTC2 land reporting only
 cfg$files2export$start <- c(cfg$files2export$start, "input/rehab_target_0.5.mz")
+# BTC2 land classes as NetCDF and regional CSV (mrdownscale)
+cfg$output <- c(cfg$output, "projects/BtC2_reportLand")
 
 # GHG prices and 2nd gen bioenergy demand from ScenarioMIP (CMIP7)
 smip <- c(M = "SMIP7-M-SSP2-main", L = "SMIP7-L-SSP2-main", VL = "SMIP7-VL-SSP2-sens")
@@ -56,8 +60,12 @@ for (s in runs) {
   x <- scenarios[[s]]
   cfg <- setScenario(cfg0, c("SSP2", x$policy, "AR-natveg", "cc"))
   cfg$title <- paste(cfg$info$flag, s, sep = "_")
-  cfg$input["cellular"] <- paste0(rev, "_", cellHash[[x$ssp]], "_cellularmagpie_c200_IPSL-CM6A-LR-",
+  cfg$input["cellular"] <- paste0(rev, "_", cellHash[[x$ssp]], "_cellularmagpie_c400_IPSL-CM6A-LR-",
                                   x$ssp, "_lpjml-8e6c5eb1.tgz")
+  # REF_cons: solves from 2090 take up to 3436 s
+  if (s == "REF_cons") {
+    cfg$gms$s_reslim <- 7200
+  }
   cfg$gms$c56_pollutant_prices <- cfg$gms$c56_pollutant_prices_noselect <- smip[[x$smip]]
   cfg$gms$c60_2ndgen_biodem <- cfg$gms$c60_2ndgen_biodem_noselect <- smip[[x$smip]]
   cfg$gms$c56_mute_ghgprices_until <- mute[[x$smip]]
