@@ -34,6 +34,8 @@ cfg$input["calibration"] <- "calibration_AgMIP_FAO_c400_06Dec26.tgz"
 cfg$files2export$start <- c(cfg$files2export$start, "input/rehab_target_0.5.mz")
 # BTC2 land classes as NetCDF and regional CSV (mrdownscale)
 cfg$output <- c(cfg$output, "projects/BtC2_reportLand")
+# packages of the run 3 reporting (R 4.6, piam apptainer); each run folder restores them
+cfg$renv_lock <- "scripts/start/projects/project_BTC2_renv.lock"
 
 # GHG prices and 2nd gen bioenergy demand from ScenarioMIP (CMIP7)
 smip <- c(M = "SMIP7-M-SSP2-main", L = "SMIP7-L-SSP2-main", VL = "SMIP7-VL-SSP2-sens")
